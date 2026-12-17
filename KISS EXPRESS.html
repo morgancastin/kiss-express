@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KISS EXPRESS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at 50% 20%, #5c0a1f, #2a0510 70%);
+            color: #fff3ec;
+            text-align: center;
+            font-family: Georgia, serif;
+        }
+        h1, p { text-shadow: 0 2px 12px black; }
+
+        /* screens */
+        .screen {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .screen.active { display: flex; }
+
+        /* photo frame */
+        .frame {
+            width: 210px;
+            height: 270px;
+            border: 8px solid #e8325a;
+            border-radius: 105px 105px 16px 16px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(232, 50, 90, 0.45);
+        }
+        .frame img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* buttons */
+        button {
+            font-family: inherit;
+            font-size: 1.05rem;
+            padding: 14px 34px;
+            border: 2px solid #e8325a;
+            border-radius: 40px;
+            background: #e8325a;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 0 22px rgba(232, 50, 90, 0.5);
+        }
+        button:hover { background: #ff4d75; }
+        button.ghost {
+            background: transparent;
+            border: 2px solid #f7c6d0;
+            color: #f7c6d0;
+            box-shadow: none;
+        }
+
+        /* floating emojis */
+        #floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: -2; }
+        .float {
+            position: absolute;
+            bottom: -60px;
+            text-shadow: 0 0 14px #e8325a, 0 0 30px #e8325a;
+            animation: drift 10s linear infinite;
+        }
+        @keyframes drift {
+            0%   { transform: translateY(0); opacity: 0; }
+            15%  { opacity: 0.8; }
+            85%  { opacity: 0.8; }
+            100% { transform: translateY(-115vh); opacity: 0; }
+        }
+
+        /* kisses video: hidden until she taps Yes */
+        #kissVideo {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+        }
+        #kissVideo.on { display: block; }
+
+        /* fade-in groups */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s;
+        }
+        .options.show { opacity: 1; pointer-events: auto; }
+        a.btn {
+            width: 240px;
+            padding: 14px 0;
+            border-radius: 40px;
+            background: #e8325a;
+            color: white;
+            text-decoration: none;
+            box-shadow: 0 0 22px rgba(232, 50, 90, 0.5);
+        }
+        a.all { background: #fff3ec; color: #5c0a1f; }
+
+        /* love letter */
+        .letter {
+            background: #fff3ec;
+            color: #5c0a1f;
+            font-family: "Caveat", cursive;
+            font-size: 1.5rem;
+            line-height: 1.35;
+            text-align: left;
+            white-space: pre-wrap;
+            width: min(340px, 90vw);
+            max-height: 50vh;
+            overflow-y: auto;
+            padding: 24px 22px;
+            border-radius: 6px;
+            box-shadow: 0 0 40px rgba(232, 50, 90, 0.45);
+        }
+    </style>
+</head>
+<body>
+    <div id="floaters"></div>
+    <video id="kissVideo" src="love3.mp4" playsinline loop preload="none"></video>
+
+    <!-- SCREEN 1 -->
+    <section class="screen active" id="screen1">
+        <h1>My Love ❤️</h1>
+        <div class="frame">
+            <img src="love2.jpeg" alt="her photo">
+        </div>
+        <p>Someone has a little surprise for you 💌</p>
+        <button onclick="show('screen2')">Next to see surprise</button>
+    </section>
+
+    <!-- SCREEN 2 -->
+    <section class="screen" id="screen2">
+        <h1>Do you love me?</h1>
+        <p>Be honest… 🥺</p>
+        <div>
+            <button onclick="sayYes()">Yes</button>
+            <button class="ghost" id="no" onmouseover="runAway()" onclick="runAway()">No</button>
+        </div>
+    </section>
+
+    <!-- SCREEN 3: kisses video -->
+    <section class="screen" id="screen3">
+        <h1 id="kissTitle">Kisses from Morgan 💋</h1>
+        <div class="options" id="msgBtn">
+            <button onclick="openLetter()">Read my message 💌</button>
+        </div>
+    </section>
+
+    <!-- SCREEN 4: letter + send options -->
+    <section class="screen" id="screen4">
+        <div class="letter" id="letter" onclick="finishLetter()">
+            <div id="letterText"></div>
+        </div>
+        <p>Send him something back?</p>
+        <div class="options" id="options">
+            <a class="btn" id="sendKiss" href="#" target="_blank">Send kisses 💋</a>
+            <a class="btn" id="sendHug" href="#" target="_blank">Send a hug 🫂</a>
+            <a class="btn" id="sendLove" href="#" target="_blank">Send I love you ❤️</a>
+            <a class="btn all" id="sendAll" href="#" target="_blank">Send all of them 💝</a>
+        </div>
+    </section>
+
+    <script>
+        // ---- CHANGE THESE FOR EACH PERSON ----
+        let myName = "Morgan";
+        let whatsappNumber = "256744958079";   // HIS number: 256 + number without the 0
+        let kissText = "💋 Kisses received! Sending a hundred right back.";
+        let hugText = "🫂 Sending you the biggest hug.";
+        let loveText = "❤️ I love you too.";
+        let herName = "beautiful";
+        let letterText = "Hey " + herName + ",\n\nIt's only been two weeks, but I already look forward to your messages more than anything.\n\nI'm still learning all the little things that make you, you, and I'm enjoying every single one.\n\nThank you for giving me a chance. I promise to make you smile often. ❤️\n\nYours,\n" + myName;
+        // --------------------------------------
+
+        document.getElementById("kissTitle").textContent = "Kisses from " + myName + " 💋";
+
+        // builds a WhatsApp link: his number + the message
+        function wa(text) {
+            return "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text);
+        }
+
+        // each button (by its id) gets its OWN message
+        document.getElementById("sendKiss").href = wa(kissText);
+        document.getElementById("sendHug").href = wa(hugText);
+        document.getElementById("sendLove").href = wa(loveText);
+        document.getElementById("sendAll").href = wa(kissText + "\n" + hugText + "\n" + loveText);
+
+        function show(id) {
+            document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+            document.getElementById(id).classList.add("active");
+        }
+
+        function runAway() {
+            let no = document.getElementById("no");
+            let words = ["Please? 🥺", "Don't do this to me 💔", "Think again, please 🥹", "My heart can't take it 😭", "Give me a chance? 🥺", "I'll be so good to you 🙏", "Just one little yes? 💗", "Don't break my heart 💔", "Catch me if you can 😜", "Too slow!", "Nice try 😂", "Almost! 🏃"];
+            let pick = Math.floor(Math.random() * words.length);
+            no.textContent = words[pick];
+            no.style.position = "fixed";
+            no.style.left = Math.random() * (window.innerWidth - no.offsetWidth - 40) + 20 + "px";
+            no.style.top = Math.random() * (window.innerHeight - no.offsetHeight - 40) + 20 + "px";
+        }
+
+        function sayYes() {
+            show("screen3");
+            let video = document.getElementById("kissVideo");
+            video.classList.add("on");
+            let tryPlay = video.play();
+            if (tryPlay) { tryPlay.catch(function () {}); }
+            setTimeout(function () {
+                document.getElementById("msgBtn").classList.add("show");
+            }, 3000);
+        }
+
+        let typingTimer;
+        function openLetter() {
+            show("screen4");
+            let el = document.getElementById("letterText");
+            el.textContent = "";
+            let chars = Array.from(letterText);
+            let i = 0;
+            clearInterval(typingTimer);
+            typingTimer = setInterval(function () {
+                el.textContent += chars[i];
+                i++;
+                if (i >= chars.length) { finishLetter(); }
+            }, 45);
+        }
+        function finishLetter() {
+            clearInterval(typingTimer);
+            document.getElementById("letterText").textContent = letterText;
+            document.getElementById("options").classList.add("show");
+        }
+
+        let emojis = ["❤️", "💗", "✨", "💋", "🌹", "💖", "💐", "🌸", "💮", "🌼"];
+        let layer = document.getElementById("floaters");
+        for (let i = 0; i < 18; i++) {
+            let f = document.createElement("span");
+            f.className = "float";
+            f.textContent = emojis[i % emojis.length];
+            f.style.left = Math.random() * 95 + "%";
+            f.style.fontSize = 1 + Math.random() * 1.6 + "rem";
+            f.style.animationDuration = 9 + Math.random() * 8 + "s";
+            f.style.animationDelay = Math.random() * 10 + "s";
+            layer.appendChild(f);
+        }
+    </script>
+</body>
+</html>
